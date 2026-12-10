@@ -1,0 +1,78 @@
+CANCIONERO MEIC ARAUCO – VERSIÓN APP (PWA)
+==========================================
+
+Esta carpeta contiene todo lo necesario. NO cambies los nombres de los archivos.
+
+  index.html               -> el himnario (alabanzas, coros, portada y ajustes)
+  manifest.webmanifest     -> nombre e ícono de la app
+  sw.js                    -> permite usarlo sin internet o con mala señal
+  icon-*.png / apple-...   -> íconos (logo de la Misión)
+  LEEME.txt                -> estas instrucciones (no hace falta subirlo)
+
+Dirección del himnario:  https://gonzalovarelalog-stack.github.io/himnario/
+
+
+PUBLICAR EN GITHUB PAGES (solo la primera vez, ya está hecho)
+1. Cuenta en https://github.com -> repositorio "himnario" (Public).
+2. "uploading an existing file": arrastra los archivos de esta carpeta
+   (no la carpeta) -> "Commit changes".
+3. Settings -> Pages -> Source: "Deploy from a branch" | Branch: "main" y
+   "/ (root)" -> Save. Espera 1 a 2 minutos.
+
+
+INSTALAR EN CADA EQUIPO
+- iPad / iPhone (Safari): Compartir -> "Agregar a pantalla de inicio".
+- Android (Chrome): menú ⋮ -> "Instalar app".
+- PC (Chrome/Edge): ícono "Instalar" en la barra de direcciones.
+- También: menú ⋯ del himnario -> "📲 Instalar como app".
+
+
+EDITAR Y GUARDAR (forma actual)
+1. Abre el himnario desde su dirección web (o la app instalada).
+2. Toca 🔒 e ingresa la clave de administrador -> ✎ Editar.
+3. Haz los cambios y presiona 💾 Guardar.
+   El himnario se guarda directo en GitHub, en el mismo index.html.
+   No se crean copias ni hay que subir nada a mano.
+
+La primera vez en cada equipo, 💾 pide una "clave de GitHub" (token):
+  a) Entra a GitHub -> Settings -> Developer settings ->
+     Personal access tokens -> Fine-grained tokens -> Generate new token.
+     (El himnario trae el enlace directo en la ventana que aparece.)
+  b) Token name: Himnario. Expiration: la que prefieras (ej. 1 año).
+  c) Repository access: "Only select repositories" -> himnario.
+  d) Permissions -> Repository permissions -> Contents: "Read and write".
+  e) "Generate token", cópialo y pégalo en el himnario.
+  Queda guardada solo en ese navegador. Para cambiarla o borrarla:
+  menú ⋯ -> "🔗 Conexión con GitHub".
+  Cuando el token vence, el himnario avisa y pide uno nuevo.
+
+Si otra persona (u otro equipo tuyo) guardó después de que abriste el
+himnario, 💾 te avisa antes de reemplazar sus cambios. Lo seguro es
+cancelar, cerrar y volver a abrir el himnario para partir desde la
+versión nueva. Igual, GitHub guarda todas las versiones anteriores
+(pestaña "History" del archivo index.html), así que nada se pierde.
+
+Después de guardar, la página se actualiza en 1 a 2 minutos. A los
+demás les llega la próxima vez que abran el himnario con internet.
+Con mala señal la app abre la versión guardada y baja la nueva por
+detrás: la verán la vez siguiente.
+
+
+SUBIR ARCHIVOS A MANO (solo si cambias sw.js, íconos o manifest)
+En GitHub: "Add file" -> "Upload files" -> arrastra el archivo ->
+"Commit changes". Se reemplaza el que tenga el mismo nombre.
+
+
+PARA TODOS (sin clave)
+- 🎸: acordes latinos (Do Re Mi), americanos (C D E) o solo letra.
+  Queda solo en cada equipo, no cambia el himnario de los demás.
+- 🔍 Buscar por número, título o cualquier palabra de la letra.
+- ⋯ -> Imprimir / PDF (una alabanza o el himnario completo).
+
+
+SEGURIDAD
+- La dirección es pública: cualquiera con el enlace puede ver el himnario.
+- Lo que de verdad protege los cambios es la clave de GitHub (token):
+  sin ella nadie puede guardar en la página. No la compartas.
+- La clave de administrador del himnario solo oculta los botones de
+  edición; no reemplaza al token.
