@@ -27,12 +27,92 @@ INSTALAR EN CADA EQUIPO
 - También: menú ⋯ del himnario -> "📲 Instalar como app".
 
 
-EDITAR Y GUARDAR (forma actual)
-1. Abre el himnario desde su dirección web (o la app instalada).
-2. Toca 🔒 e ingresa la clave de administrador -> ✎ Editar.
-3. Haz los cambios y presiona 💾 Guardar.
-   El himnario se guarda directo en GitHub, en el mismo index.html.
-   No se crean copias ni hay que subir nada a mano.
+PARA TODOS (sin clave)
+- 📖 Alabanzas / 🎤 Coros: abren la lista con el buscador.
+  Escribe un número, un título o cualquier palabra de la letra.
+  · Primero salen los títulos (el número exacto y los que empiezan
+    con lo escrito), y abajo las coincidencias en la letra, sin repetir.
+  · En la letra se muestran 10 resultados; "Ver más" muestra el resto.
+    La búsqueda en la letra empieza desde 3 letras.
+  · La ✕ borra lo escrito de una vez.
+- ◀ ▶ (o deslizar el dedo): pasar a la alabanza o coro anterior/siguiente.
+- 🎸: acordes latinos (Do Re Mi), americanos (C D E) o solo letra, y
+  transportar el tono solo para mirar. Queda solo en cada equipo, no
+  cambia el himnario de los demás.
+- Pestaña "Misma Nota" (a la derecha): cantos en el mismo tono y
+  transporte con − ½ / + ½ o el círculo de quintas.
+- ⋯ -> Imprimir / PDF (una alabanza o el himnario completo).
+- ⋯ -> ❔ Cómo se usa: ayuda dentro del himnario.
+
+Cómo se ven las alabanzas:
+- Los nombres de las partes (INTRO, ESTROFA 1, INTERMEDIO...) van en
+  una columna a la izquierda. Si una línea es muy larga, ese nombre
+  pasa arriba de su parte. En el celular siempre van arriba.
+- El CORO se destaca con una etiqueta café y un fondo crema suave.
+
+
+EDITAR (con clave de administrador)
+1. Toca 🔒 (o ⋯ -> 🔒 Administrador) e ingresa la clave.
+2. Abre la alabanza o el coro y toca ✎ Editar.
+3. La alabanza aparece como TEXTO, igual que en un cancionero:
+     - los acordes van en la línea de ARRIBA de su palabra;
+     - la letra va abajo;
+     - las partes van entre corchetes.
+
+   Ejemplo:
+     [Intro: Sol - Do - Re]
+     [Estrofa 1]
+     Sol          Do
+     Cristo vive hoy
+     Re           Sol
+     en mi corazón
+     [Coro]
+     ...
+
+4. Para ver cómo quedó, vuelve a tocar ✎ Editar.
+5. Los cambios se guardan solos en ese equipo. Para que los vean todos,
+   presiona 💾 Guardar (ver más abajo).
+
+Botones del editor:
+- 🏷 Insertar parte: Intro, Estrofa (se numera sola), Intermedio,
+  Pre-coro, Coro u Outro, en la línea donde está el cursor.
+- 🖍 Color al texto: marca una palabra o frase y elige el color.
+  En el texto queda así: {r:(Parar)}  (r rojo, a azul, v verde,
+  n naranjo, m morado, g gris). Para quitarlo: cursor sobre la palabra
+  -> "✕ Quitar color". Los acordes no se corren.
+- 🅰 Letra / 🎸 Acordes: color de la letra o de los acordes SOLO de esa
+  alabanza. "del himnario" vuelve a los colores generales.
+- Tono (arriba a la derecha): transporta toda la alabanza, incluidas
+  Intro, Intermedio y Outro.
+- Abajo: "↺ Volver a la versión del archivo" y "🗑 Eliminar".
+
+Detalles al escribir:
+- Varios acordes en un mismo lugar: Sol-Do-Sol
+- Una línea solo de acordes (sin letra debajo) termina en |
+- Nota roja chica: [▸ Hombre]   ·   Tono de una sección de medley: [▸ Tono Re]
+- Si una línea de letra tiene solo palabras que también son acordes
+  (por ejemplo "La la la"), agrégale otra palabra o un signo.
+
+Nuevas alabanzas y coros (menú ⋯):
+- ＋ Nueva alabanza: queda con el número siguiente al último.
+- ＋ Nuevo coro: se ubica SOLO dentro de su grupo de tono y en orden
+  alfabético, y los demás coros se renumeran. (Orden de los grupos:
+  RE, SOL, MI menor, LA menor, DO, RE menor, MI, y luego otros tonos.)
+  Por eso el número de un coro no se escribe a mano.
+- 📋 Pegar alabanza(s) desde Word: pega una o varias (separadas por una
+  línea con ---). Acepta las partes como [Coro] o en una línea sola
+  como CORO:, y los acordes americanos (C, Am, G7) quedan en latino.
+
+Colores de todo el himnario:
+- ⋯ -> ⚙ Letra, colores y papel: color de los acordes y de la letra para
+  todas las alabanzas. Los tamaños y los títulos no cambian.
+- Recomendados (se leen bien, también sobre el fondo del coro):
+  letra casi negra (#222222) y acordes rojo oscuro (#C62828) o azul.
+
+
+GUARDAR EN LA PÁGINA (💾)
+💾 Guardar sube los cambios directo a GitHub, en el mismo index.html.
+No se crean copias ni hay que subir nada a mano.
 
 La primera vez en cada equipo, 💾 pide una "clave de GitHub" (token):
   a) Entra a GitHub -> Settings -> Developer settings ->
@@ -58,16 +138,15 @@ Con mala señal la app abre la versión guardada y baja la nueva por
 detrás: la verán la vez siguiente.
 
 
-SUBIR ARCHIVOS A MANO (solo si cambias sw.js, íconos o manifest)
-En GitHub: "Add file" -> "Upload files" -> arrastra el archivo ->
-"Commit changes". Se reemplaza el que tenga el mismo nombre.
-
-
-PARA TODOS (sin clave)
-- 🎸: acordes latinos (Do Re Mi), americanos (C D E) o solo letra.
-  Queda solo en cada equipo, no cambia el himnario de los demás.
-- 🔍 Buscar por número, título o cualquier palabra de la letra.
-- ⋯ -> Imprimir / PDF (una alabanza o el himnario completo).
+SUBIR ARCHIVOS A MANO
+- index.html nuevo (cuando te lo entreguen ya modificado): en GitHub,
+  repositorio "himnario" -> "Add file" -> "Upload files" -> arrastra el
+  index.html -> "Commit changes". Reemplaza al anterior.
+  Ojo: si en algún equipo había cambios sin subir con 💾, se pierden al
+  abrir la versión nueva.
+- sw.js, íconos o manifest: igual, solo si cambian (normalmente no).
+- Si un equipo sigue mostrando la versión antigua: ciérralo por completo
+  y vuelve a abrirlo con internet (o recarga la página una vez).
 
 
 SEGURIDAD
