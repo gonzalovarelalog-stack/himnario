@@ -458,6 +458,8 @@ body.editing .ln{margin:1px 0}
   <hr>
   <button class="adm" data-mm="settings">⚙ Letra, colores y papel</button>
   <button class="adm" data-mm="jsonin">⤒ Cargar contenido de otro himnario (.html)</button>
+  <button data-mm="seenews">📢 Ver novedades</button>
+  <button class="adm" data-mm="news">✍ Escribir novedades</button>
   <button data-mm="install">📲 Instalar como app</button>
   <button data-mm="fit" class="tabonly">📐 Ajustar a la pantalla (tablet): <b id="fitSt"></b></button><button data-mm="help">❔ Cómo se usa</button>
   <hr class="adm"><button class="adm" data-mm="gh">🔗 Conexión con GitHub (guardar en la página)</button><button class="adm" data-mm="dl">⬇ Descargar una copia del archivo</button><button class="adm" data-mm="pwd">🔑 Cambiar o quitar clave de administrador</button>
@@ -534,21 +536,22 @@ function txC2R(l,p){let r=p;(l.f||[]).forEach(([a,b])=>{if(a<=p)r+=3;if(b<=p)r+=
 function txParseF(raw){const f=[];let x='',map=[],m,re=/\{([ravnmg]):([^{}]*)\}/g,k=0;
   while((m=re.exec(raw))){for(let i=k;i<m.index;i++){map[i]=x.length;x+=raw[i]}for(let i=m.index;i<m.index+3;i++)map[i]=x.length;const a=x.length;for(let i=0;i<m[2].length;i++){map[m.index+3+i]=x.length;x+=m[2][i]}if(m[2].length)f.push([a,x.length,m[1]]);map[m.index+3+m[2].length]=x.length;k=re.lastIndex}
   for(let i=k;i<raw.length;i++){map[i]=x.length;x+=raw[i]}map[raw.length]=x.length;return{x,f,map:i=>i>=raw.length?x.length+(i-raw.length):map[i]}}
-function txRow(l){const g=[];(l.c||[]).slice().sort((a,b)=>a[0]-b[0]).forEach(([p0,ch])=>{const p=txC2R(l,p0);const last=g[g.length-1];if(last&&last[0]===p)last[1]+='-'+ch;else g.push([p,ch])});
+function txPre(l){return Math.max(0,-Math.min(0,...(l.c||[]).map(c=>c[0])))}
+function txRow(l){const g=[],pre=txPre(l);(l.c||[]).slice().sort((a,b)=>a[0]-b[0]).forEach(([p0,ch])=>{const p=p0<0?p0+pre:txC2R(l,p0)+pre;const last=g[g.length-1];if(last&&last[0]===p)last[1]+='-'+ch;else g.push([p,ch])});
   const x=(l.x||'').trim();if(!g.length)return '';let r='';if(!x)r=g.map(z=>z[1]).join('   ')+'   |';else g.forEach(([p,ch])=>{if(r.length<p)r=r.padEnd(p,' ');else if(r.length)r+=' ';r+=ch});return r}
 function toText(h){const out=[];h.lines.forEach(l=>{
   if(l.k==='b'){out.push('');return}
   if(l.k==='t'){out.push('['+(l.x||'').replace(/^\s*▸\s*(?=(intro|intermedio|interludio|salida|outro|final)\s*:)/i,'')+']');return}
-  const x=(l.x||'').trim(),r=txRow(l);if(r)out.push(r);if(x)out.push(txRaw(l))});
+  const x=(l.x||'').trim(),r=txRow(l);if(r)out.push(r);if(x)out.push(' '.repeat(txPre(l))+txRaw(l))});
   return out.join('\n')}
-function fromText(t,old){const L=[];let pend=null,prow='';const oT={},oD={},oC={};(old||[]).forEach(l=>{if(l.k==='t'&&l.hide)oT[l.x]=1;if(l.k==='l'&&l.d)oD[l.x]=l.d;if(l.k==='l')oC[txRow(l).trimEnd()+'\n'+txRaw(l).trim()]=l.c});
-  const keep=(o,row,rawL)=>{const k=row.trimEnd()+'\n'+(rawL!=null?rawL:o.x).trim();if(oC[k])o.c=oC[k].map(c=>c.slice());return o};
+function fromText(t,old){const L=[];let pend=null,prow='';const oT={},oD={},oC={};(old||[]).forEach(l=>{if(l.k==='t'&&l.hide)oT[l.x]=1;if(l.k==='l'&&l.d)oD[l.x]=l.d;if(l.k==='l')oC[txRow(l).trimEnd()+'\n'+txPre(l)+'\n'+txRaw(l).trim()]=l.c});
+  const keep=(o,row,rawL)=>{const k=row.trimEnd()+'\n'+txPre(o)+'\n'+(rawL!=null?rawL:o.x).trim();if(oC[k])o.c=oC[k].map(c=>c.slice());return o};
   const flush=()=>{if(pend){L.push(keep({k:'l',x:'',c:pend.map(([c,ch],j)=>[j,ch])},prow));pend=null}};
   t.replace(/\r/g,'').replace(/\t/g,'    ').split('\n').forEach(raw=>{const s=raw.trim();
     if(!s){flush();L.push({k:'b',x:'',c:[]});return}
     const m=s.match(/^\[(.*)\]$/);if(m){flush();const o={k:'t',x:m[1].trim(),c:[]};if(oT[o.x])o.hide=true;L.push(o);return}
     if(txIsChordLine(raw)){flush();pend=txCols(raw);prow=raw.trim()?raw:'';if(/\|\s*$/.test(s))flush();return}
-    const lead=raw.length-raw.trimStart().length,rl=raw.replace(/\s+$/,'').slice(lead),P=txParseF(rl);let c=[],row='';if(pend){c=pend.map(([p,ch])=>[P.map(Math.max(0,p-lead)),ch]);row=lead?prow.slice(lead):prow;pend=null}
+    const lead=raw.length-raw.trimStart().length,rl=raw.replace(/\s+$/,'').slice(lead),P=txParseF(rl);let c=[],row='';if(pend){c=pend.map(([p,ch])=>[p<lead?p-lead:P.map(p-lead),ch]);row=prow.slice(Math.max(0,lead-txPre({c})));pend=null}
     const o={k:'l',x:P.x,c};if(P.f.length)o.f=P.f;if(oD[o.x])o.d=oD[o.x];L.push(keep(o,row,rl))});
   flush();while(L.length&&L[L.length-1].k==='b')L.pop();return L}
 function estKey(lines){const P=[];(lines||[]).forEach(l=>{(l.c||[]).slice().sort((a,b)=>a[0]-b[0]).forEach(c=>String(c[1]).split('-').forEach(x=>{const z=splitChord(x);if(z)P.push([z.r.semi,/^m(?!aj)/.test(z.rest)?'m':/dim/.test(z.rest)?'d':'M'])}))});
@@ -824,7 +827,7 @@ function lineHTML(l,i,off,fl){
   if(l.k==='b')return `<div class="ln blank" data-li="${i}"></div>`;
   if(l.k==='t'&&SKM&&/^▸\s*Tono\s/.test(l.x||''))return '';
   if(l.k==='t')return `<div class="ln label${/^\s*coro\b/i.test(l.x||'')?'':' nt'}${isProg(l.x)?' chl':''}" data-li="${i}"><span class="lbl" data-lbl data-ph="CORO:">${esc(dkLabel(trLabel(l.x,off,fl)))}</span>${SKM&&SKM[i]?`<span class="sk">Tono ${esc(dk(SKM[i]))}</span>`:''}</div>`;
-  return `<div class="ln" data-li="${i}"><div class="lc">${segsHTML(l,off,fl)}${l.d?`<button class="odot" data-dot="l${i}" title="Revisar: ${esc(l.d)}"></button>`:''}</div></div>`}
+  return `<div class="ln" data-li="${i}"><div class="lc"${txPre(l)?` data-pre="${txPre(l)}"`:''}>${segsHTML(l,off,fl)}${l.d?`<button class="odot" data-dot="l${i}" title="Revisar: ${esc(l.d)}"></button>`:''}</div></div>`}
 
 function chTxt(ch,off,fl){return String(ch).split('-').map(p=>p?dk(trChord(p,off,fl)):p).join('-')}
 function segsHTML(l,off,fl){
@@ -848,13 +851,23 @@ function segsHTML(l,off,fl){
     if(g){const lp=g[g.length-1];const prevEndsSpace=lp[2]>lp[1]&&X[lp[2]-1]===' ';if(!prevEndsSpace||p[1]===p[2]){g.push(p);return}}
     groups.push([p])});
   return groups.map(g=>{const inner=g.map(p=>seg(...p)).join('');return g.length>1?`<span class="glue">${inner}</span>`:inner}).join('')}
-function fixChords(root){if(document.body.classList.contains('nochords'))return;root.querySelectorAll('.ln').forEach(ln=>{let prev=null;const segs=[...ln.querySelectorAll('.seg')];
+/* centra solo la letra: los acordes que van antes quedan colgando a la izquierda */
+function centerLead(root){root.querySelectorAll('.lc[data-pre]').forEach(lc=>{lc.style.paddingRight='';
+  const segs=lc.querySelectorAll('.seg');if(!segs.length)return;const a=segs[0].getBoundingClientRect();if(!a.width&&!a.height)return;
+  if(lc.getBoundingClientRect().height>a.height*1.6)return;
+  let n=+lc.dataset.pre,at=null;const w=document.createTreeWalker(lc,NodeFilter.SHOW_TEXT);let t;
+  while((t=w.nextNode())){if(!t.parentElement.closest('.ly'))continue;const v=t.data.replace(/\u200b/g,'');if(n<v.length){const r=document.createRange();r.setStart(t,n);r.setEnd(t,n+1);at=r.getBoundingClientRect().left;break}n-=v.length}
+  if(at===null)return;let right=a.right;lc.querySelectorAll('.seg,.ch>span').forEach(e=>{right=Math.max(right,e.getBoundingClientRect().right)});
+  const k=lc.getBoundingClientRect().width/(lc.offsetWidth||1)||1;
+  const box=lc.closest('.sxw'),host=box?box.parentElement:lc.parentElement;
+  const pad=Math.min((at-a.left)/k,host.clientWidth-(right-a.left)/k-2);if(pad>0)lc.style.paddingRight=(pad/parseFloat(getComputedStyle(lc).fontSize))+'em'})}
+function fixChords(root){if(document.body.classList.contains('nochords')){centerLead(root);return}root.querySelectorAll('.ln').forEach(ln=>{let prev=null;const segs=[...ln.querySelectorAll('.seg')];
   ln.querySelectorAll('.ch>span').forEach(sp=>{let r=sp.getBoundingClientRect();const seg=sp.closest('.seg'),fs=parseFloat(getComputedStyle(seg).fontSize)||16,gap=fs*.32;
     if(prev&&Math.abs(r.top-prev.top)<4&&r.left<prev.right+gap){const need=(prev.right+gap-r.left)/fs,tot=(parseFloat(seg.style.marginLeft)||0)+need;seg.style.marginLeft=tot.toFixed(3)+'em';
       const ps=segs[segs.indexOf(seg)-1],a=ps?ps.querySelector('.ly').textContent:'',b=seg.querySelector('.ly').textContent;
       if(/\S$/.test(a.replace(/\u200b/g,''))&&/^\S/.test(b.replace(/\u200b/g,''))&&tot>.2){seg.classList.add('hy');seg.style.setProperty('--g',tot.toFixed(3)+'em')}
       r=sp.getBoundingClientRect()}
-    prev=r})})}
+    prev=r})});centerLead(root)}
 function secBtns(x){$('#bAla').classList.toggle('cur',x==='a');$('#bCor').classList.toggle('cur',x==='c')}
 const LKO=new Set();let lkInit=0;
 function lyricHits(q){const out=[];if(q.length<2)return out;
@@ -1025,6 +1038,8 @@ $('#bMore').onclick=e=>{e.stopPropagation();{const s=$('#fitSt');if(s)s.textCont
 document.addEventListener('click',e=>{if(!e.target.closest('#more'))$('#more').hidden=true});
 $('#more').addEventListener('click',e=>{const b=e.target.closest('[data-mm]');if(!b)return;$('#more').hidden=true;const m=b.dataset.mm;
   if(m==='install')installApp();
+  else if(m==='seenews')showNews(true);
+  else if(m==='news'){if(admin)newsEditor()}
   else if(m==='new')newHymn('a');
   else if(m==='newc')newHymn('c');
   else if(m==='paste')pasteModal(false);
@@ -1178,6 +1193,18 @@ function installApp(){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const web=/^https?:$/.test(location.protocol);
   openModal(`<h3>📲 Instalar como app</h3>${!web?`<p>Para instalarlo, abre el himnario desde su <b>dirección web</b> (no desde el archivo).</p>`:ios?`<p>En el <b>iPad / iPhone</b>, con <b>Safari</b>:</p><ol><li>Toca el botón <b>Compartir</b> (cuadrado con flecha ↑).</li><li>Elige <b>"Agregar a pantalla de inicio"</b>.</li><li>Toca <b>Agregar</b>.</li></ol>`:`<p>En <b>Android</b>, con <b>Chrome</b>: menú <b>⋮</b> → <b>"Instalar app"</b> o <b>"Agregar a pantalla principal"</b>.</p><p>En el <b>PC</b>, con Chrome o Edge: ícono <b>⊕ Instalar</b> en la barra de direcciones.</p>`}<p class="muted">Una vez instalado funciona sin internet, y se actualiza solo cuando hay conexión.</p><div class="mrow"><button data-m="ok" class="pri">Entendido</button></div>`)}
+/* ===== novedades: el aviso viaja dentro del archivo y se muestra una vez en cada equipo ===== */
+const NEWS_URL='https://gonzalovarelalog-stack.github.io/himnario/';
+function newsSeen(id){try{localStorage.setItem(LSK+':news',String(id))}catch(e){}}
+function showNews(force){const n=D.news;if(!n||!n.text){if(force)toast('Por ahora no hay novedades',2500);return}
+  if(!force){let v=null;try{v=localStorage.getItem(LSK+':news')}catch(e){}if(v===String(n.id)||!$('#modal').hidden)return}
+  openModal(`<h3>📢 Novedades del himnario</h3><p class="muted">${new Date(n.id).toLocaleDateString('es-CL')}</p><p style="white-space:pre-line">${esc(n.text)}</p><div class="mrow"><button data-m="ok" class="pri">Entendido</button></div>`,b=>{if(b==='ok')newsSeen(n.id);return true})}
+function newsEditor(){openModal(`<h3>✍ Escribir novedades</h3><p class="muted">Les aparece una vez al abrir el himnario. Después de publicar, presiona 💾 Guardar.</p><textarea id="newsTx" rows="6" style="width:100%;box-sizing:border-box;font:inherit;padding:8px" placeholder="Ej.: Se agregaron 2 coros nuevos.">${esc((D.news&&D.news.text)||'')}</textarea><div class="mrow" style="flex-wrap:wrap"><button data-m="del">Quitar aviso</button><button data-m="wa">Compartir por WhatsApp</button><button data-m="x">Cancelar</button><button data-m="ok" class="pri">Publicar</button></div>`,
+  b=>{const t=$('#newsTx').value.trim();
+    if(b==='wa'){if(!t){toast('Escribe primero el mensaje',2200);return false}const u=/^https?:$/.test(location.protocol)?location.origin+location.pathname:NEWS_URL;window.open('https://wa.me/?text='+encodeURIComponent('📢 '+t+'\n\n'+u),'_blank');return false}
+    if(b==='ok'){if(!t){toast('El mensaje está vacío',2200);return false}D.news={id:Date.now(),text:t};newsSeen(D.news.id);changed();toast('Aviso listo · ahora presiona 💾 Guardar para que les llegue',5000)}
+    if(b==='del'){delete D.news;changed();toast('Aviso quitado · presiona 💾 Guardar',3500)}
+    return true})}
 function openModal(html,cb){$('#modal .mbox').innerHTML=html;$('#modal').hidden=false;modalCb=cb||(()=>true)}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){$('#modal').hidden=true;return}const b=e.target.closest('[data-m]');if(!b)return;if(modalCb(b.dataset.m)!==false)$('#modal').hidden=true});
 function settingsModal(){const s=D.settings;
@@ -1252,6 +1279,6 @@ window.addEventListener('beforeprint',()=>{if(!printing)buildPrint(R.t==='hymn'?
 /* ================= inicio ================= */
 resort();applySettings();
 {let ss=false;try{ss=sessionStorage.getItem(LSK+':adm')==='1'}catch(e){}admin=!hasPwd()||ss;document.body.classList.toggle('locked',!admin);$('#bLock').textContent=admin?'🔓':'🔒';$('#bLock').title=admin?(hasPwd()?'Modo administrador activo · toca para bloquear':'Sin clave · toca para crear una clave de administrador'):'Bloqueado · toca e ingresa la clave para administrar'}
-render();pushHist();updCif();
+render();pushHist();updCif();setTimeout(()=>showNews(),700);
 if(restored){dirty=true;document.body.classList.add('dirty');setTimeout(()=>toast('Se recuperaron cambios que no estaban guardados en el archivo. Presiona 💾 Guardar para dejarlos fijos.',5000),300)}
 </script></body></html>
