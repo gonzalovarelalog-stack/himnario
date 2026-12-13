@@ -527,8 +527,24 @@ function relKey(k){const i=keyInfo(k);return i.minor?keyName(i.semi+3,false):key
 
 /* ================= edición como texto (modo 📝 Texto) ================= */
 function txTok(t){t=t.replace(/^\(+|\)+$/g,'');return !!t&&t.split('-').every(p=>!p||isChord(p))&&/[A-Za-z]/.test(t)}
-function txIsChordLine(raw){const t=raw.trim().split(/\s+/).filter(x=>x&&!/^(\/{1,3}|\|+|-+|x\d+|\(x\d+\)|\*|%|…|\.{2,})$/i.test(x));return t.length>0&&t.every(txTok)}
-function txCols(raw){const o=[];let m;const re=/\S+/g;while((m=re.exec(raw))){const tk=m[0].replace(/^\(+|\)+$/g,'');if(txTok(tk))tk.split('-').filter(Boolean).forEach(p=>o.push([m.index,toLatin(p)]))}return o}
+/* quita caracteres invisibles que se cuelan al copiar desde la web */
+function txClean(s){return String(s).replace(/[­᠎​-‏‪-‮⁠-⁤﻿]/g,'').replace(/[  -   　]/g,' ')}
+/* línea que parece de notas (mayoría acordes y con espacios anchos) pero trae algo que no se reconoce */
+function txDoubt(t){const L=txClean(t).split('\n');for(let i=0;i<L.length;i++){const s=L[i].trim();if(!s||TXFN.test(s)||TXFL.test(s)||/^\[.*\]$/.test(s)||!/\S\s{2,}\S/.test(s)||txIsChordLine(s))continue;
+  const w=s.split(/\s+/).filter(x=>!/^(\/{1,3}|\|+|-+|x\d+|\(x\d+\)|\*|%|…|\.{2,})$/i.test(x)),bad=w.filter(x=>!txTok(x));
+  if(w.length>1&&bad.length<w.length*.4)return{n:i+1,bad:bad[0]}}return null}
+const TXFN=/^\s*\.(?!\.)/,TXFL=/^\s*=/,TXSKIP=/^(\/{1,3}|\|+|-+|x\d+|\(x\d+\)|\*|%|…|\.{2,})$/i;
+function txUnN(r){return r.replace(/^(\s*)\.(?=\s)/,'$1 ').replace(/^(\s*)\./,'$1')}
+function txMarkN(r){return /^ {2}/.test(r)?'.'+r.slice(1):'.'+r}
+/* botones: la línea del cursor (o las marcadas) es de notas o es letra */
+function txMark(k){const ta=$('.txa');if(!ta)return;const T=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
+  const ls=a>0?T.lastIndexOf('\n',a-1)+1:0;let le=T.indexOf('\n',b>a?b-1:b);if(le<0)le=T.length;
+  const nv=T.slice(ls,le).split('\n').map(line=>{const t=line.trim();if(!t||/^\[.*\]$/.test(t))return line;
+    let l=txClean(line);if(TXFN.test(l))l=txUnN(l);else if(TXFL.test(l))l=l.replace(TXFL,'');
+    if(k==='n')return txIsChordLine(l)?l:txMarkN(l);return txIsChordLine(l)?'='+l:l}).join('\n');
+  ta.value=T.slice(0,ls)+nv+T.slice(le);ta.focus();ta.selectionStart=ls;ta.selectionEnd=ls+nv.length;txInput(ta);toast(k==='n'?'Marcado como notas':'Marcado como letra',1500)}
+function txIsChordLine(raw){if(TXFL.test(raw))return false;if(TXFN.test(raw))return true;const t=txClean(raw).trim().split(/\s+/).filter(x=>x&&!/^(\/{1,3}|\|+|-+|x\d+|\(x\d+\)|\*|%|…|\.{2,})$/i.test(x));return t.length>0&&t.every(txTok)}
+function txCols(raw){const force=TXFN.test(raw);if(force)raw=txUnN(raw);const o=[];let m;const re=/\S+/g;while((m=re.exec(raw))){const tk=m[0].replace(/^\(+|\)+$/g,'');if(force&&!txTok(tk)){if(!TXSKIP.test(tk))o.push([m.index,tk])}else if(txTok(tk))tk.split('-').filter(Boolean).forEach(p=>o.push([m.index,toLatin(p)]))}return o}
 const TXCOL={r:'#C62828',a:'#1565C0',v:'#2E7D32',n:'#BF360C',m:'#6A1B9A',g:'#616161'};
 const TXCN={r:'Rojo',a:'Azul',v:'Verde',n:'Naranjo',m:'Morado',g:'Gris'};
 function txRaw(l){const x=l.x||'',F=(l.f||[]).slice().sort((a,b)=>a[0]-b[0]);if(!F.length)return x;let o='',k=0;F.forEach(([a,b,c])=>{o+=x.slice(k,a)+'{'+c+':'+x.slice(a,b)+'}';k=b});return o+x.slice(k)}
@@ -542,16 +558,16 @@ function txRow(l){const g=[],pre=txPre(l);(l.c||[]).slice().sort((a,b)=>a[0]-b[0
 function toText(h){const out=[];h.lines.forEach(l=>{
   if(l.k==='b'){out.push('');return}
   if(l.k==='t'){out.push('['+(l.x||'').replace(/^\s*▸\s*(?=(intro|intermedio|interludio|salida|outro|final)\s*:)/i,'')+']');return}
-  const x=(l.x||'').trim(),r=txRow(l);if(r)out.push(r);if(x)out.push(' '.repeat(txPre(l))+txRaw(l))});
+  const x=(l.x||'').trim(),r=txRow(l);if(r)out.push(txIsChordLine(r)?r:txMarkN(r));if(x){const w=' '.repeat(txPre(l))+txRaw(l);out.push(txIsChordLine(w)?'='+w:w)}});
   return out.join('\n')}
 function fromText(t,old){const L=[];let pend=null,prow='';const oT={},oD={},oC={};(old||[]).forEach(l=>{if(l.k==='t'&&l.hide)oT[l.x]=1;if(l.k==='l'&&l.d)oD[l.x]=l.d;if(l.k==='l')oC[txRow(l).trimEnd()+'\n'+txPre(l)+'\n'+txRaw(l).trim()]=l.c});
   const keep=(o,row,rawL)=>{const k=row.trimEnd()+'\n'+txPre(o)+'\n'+(rawL!=null?rawL:o.x).trim();if(oC[k])o.c=oC[k].map(c=>c.slice());return o};
   const flush=()=>{if(pend){L.push(keep({k:'l',x:'',c:pend.map(([c,ch],j)=>[j,ch])},prow));pend=null}};
-  t.replace(/\r/g,'').replace(/\t/g,'    ').split('\n').forEach(raw=>{const s=raw.trim();
+  txClean(t).replace(/\r/g,'').replace(/\t/g,'    ').split('\n').forEach(raw=>{const s=raw.trim();
     if(!s){flush();L.push({k:'b',x:'',c:[]});return}
     const m=s.match(/^\[(.*)\]$/);if(m){flush();const o={k:'t',x:m[1].trim(),c:[]};if(oT[o.x])o.hide=true;L.push(o);return}
-    if(txIsChordLine(raw)){flush();pend=txCols(raw);prow=raw.trim()?raw:'';if(/\|\s*$/.test(s))flush();return}
-    const lead=raw.length-raw.trimStart().length,rl=raw.replace(/\s+$/,'').slice(lead),P=txParseF(rl);let c=[],row='';if(pend){c=pend.map(([p,ch])=>[p<lead?p-lead:P.map(p-lead),ch]);row=prow.slice(Math.max(0,lead-txPre({c})));pend=null}
+    if(txIsChordLine(raw)){flush();pend=txCols(raw);prow=TXFN.test(raw)?txUnN(raw):raw;if(/\|\s*$/.test(s))flush();return}
+    raw=raw.replace(TXFL,'');const lead=raw.length-raw.trimStart().length,rl=raw.replace(/\s+$/,'').slice(lead),P=txParseF(rl);let c=[],row='';if(pend){c=pend.map(([p,ch])=>[p<lead?p-lead:P.map(p-lead),ch]);row=prow.slice(Math.max(0,lead-txPre({c})));pend=null}
     const o={k:'l',x:P.x,c};if(P.f.length)o.f=P.f;if(oD[o.x])o.d=oD[o.x];L.push(keep(o,row,rl))});
   flush();while(L.length&&L[L.length-1].k==='b')L.pop();return L}
 function estKey(lines){const P=[];(lines||[]).forEach(l=>{(l.c||[]).slice().sort((a,b)=>a[0]-b[0]).forEach(c=>String(c[1]).split('-').forEach(x=>{const z=splitChord(x);if(z)P.push([z.r.semi,/^m(?!aj)/.test(z.rest)?'m':/dim/.test(z.rest)?'d':'M'])}))});
@@ -563,9 +579,9 @@ function estKey(lines){const P=[];(lines||[]).forEach(l=>{(l.c||[]).slice().sort
   return best?best.k:''}
 function isMedley(h){return h.lines.some(l=>l.k==='t'&&/^\d+[A-Z]\.\s/.test(l.x||''))}
 function txHTML(h){const fl=flatsFor(h.key);SKM=secKeyMap(h);
-  return `<div class="txed"><div class="txl"><div class="txbar"><select class="txpart" title="Insertar una parte donde está el cursor"><option value="" selected>🏷 Insertar parte ▾</option><option value="intro">Intro</option><option value="estrofa">Estrofa</option><option value="intermedio">Intermedio</option><option value="precoro">Pre-coro</option><option value="coro">Coro</option><option value="outro">Outro</option></select><select class="txpaint" title="Pinta solo el texto que seleccionaste"><option value="" selected>🖍 Color al texto ▾</option>${Object.keys(TXCOL).map(k=>`<option value="${k}" style="color:${TXCOL[k]}">● ${TXCN[k]}</option>`).join('')}<option value="x">✕ Quitar color</option></select>${txColSel(h,'lyricColor','Letra')}${txColSel(h,'chordColor','Acordes')}<span class="txok"></span></div>
+  return `<div class="txed"><div class="txl"><div class="txbar"><select class="txpart" title="Insertar una parte donde está el cursor"><option value="" selected>🏷 Insertar parte ▾</option><option value="intro">Intro</option><option value="estrofa">Estrofa</option><option value="intermedio">Intermedio</option><option value="precoro">Pre-coro</option><option value="coro">Coro</option><option value="outro">Outro</option></select><select class="txpaint" title="Pinta solo el texto que seleccionaste"><option value="" selected>🖍 Color al texto ▾</option>${Object.keys(TXCOL).map(k=>`<option value="${k}" style="color:${TXCOL[k]}">● ${TXCN[k]}</option>`).join('')}<option value="x">✕ Quitar color</option></select>${txColSel(h,'lyricColor','Letra')}${txColSel(h,'chordColor','Acordes')}<button type="button" onclick="txMark('n')" title="La línea del cursor (o las seleccionadas) es de notas">🎸 Es nota</button><button type="button" onclick="txMark('l')" title="La línea del cursor (o las seleccionadas) es letra">🔤 Es letra</button><span class="txok"></span></div>
   <textarea class="txa" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${esc(toText(h))}</textarea>
-  <div class="txhelp"><b>Cómo escribir:</b> los acordes van en la línea de <b>arriba</b> de su palabra · las partes entre corchetes (o con <b>🏷 Insertar parte</b>): <b>[Estrofa 1]</b>, <b>[Coro]</b>, <b>[Intro: Sol - Do - Re]</b> · varios acordes en un mismo lugar: <b>Sol-Do</b> · para dar color a una palabra, márcala y elige <b>🖍 Color al texto</b> (queda así: <b>{r:(Parar)}</b>) · una línea solo de acordes, sin letra debajo, termina en <b>|</b> · puedes pegar una alabanza completa desde Word.</div></div>
+  <div class="txhelp"><b>Cómo escribir:</b> los acordes van en la línea de <b>arriba</b> de su palabra · las partes entre corchetes (o con <b>🏷 Insertar parte</b>): <b>[Estrofa 1]</b>, <b>[Coro]</b>, <b>[Intro: Sol - Do - Re]</b> · varios acordes en un mismo lugar: <b>Sol-Do</b> · para dar color a una palabra, márcala y elige <b>🖍 Color al texto</b> (queda así: <b>{r:(Parar)}</b>) · una línea solo de acordes, sin letra debajo, termina en <b>|</b> · puedes pegar una alabanza completa desde Word · si una línea se reconoce mal, pon el cursor en ella y toca <b>🎸 Es nota</b> o <b>🔤 Es letra</b>.</div></div>
 </div>`}
 function txPart(sel){const ta=$('.txa'),v=sel.value;sel.value='';if(!ta||!v)return;
   let tag;if(v==='estrofa'){const n=(ta.value.match(/^\s*\[\s*estrofa\s*\d*\s*\]\s*$/gim)||[]).length+1;tag='[Estrofa '+n+']'}
@@ -594,7 +610,7 @@ function txInput(ta){clearTimeout(txT);txT=setTimeout(()=>{const h=R.h;if(!h)ret
   if(!h.key&&!isMedley(h)){const k=estKey(h.lines);if(k){h.key=k;const ks=$('.key-in');if(ks)ks.value=k;toast(`Tono detectado: ${dk(k)} · si no es, cámbialo con «transponer acordes» desmarcado`,4200);if(secOf(h)==='c')setTimeout(()=>{if(corosReorder()){render(true);const t2=$('.txa');if(t2){t2.focus();t2.selectionStart=t2.selectionEnd=t2.value.length}}},0)}}
   changed();
 
-  const ok=ta.closest('.txed').querySelector('.txok');ok.textContent='✔ guardado en este equipo';clearTimeout(ok._t);ok._t=setTimeout(()=>ok.textContent='',1500)},250)}
+  const ok=ta.closest('.txed').querySelector('.txok');const dd=txDoubt(ta.value);ok.textContent=dd?`⚠ Línea ${dd.n}: ¿es de notas? No reconozco «${dd.bad}»`:'✔ guardado en este equipo';clearTimeout(ok._t);if(!dd)ok._t=setTimeout(()=>ok.textContent='',1500)},250)}
 /* ================= utilidades ================= */
 function uid(){return 'h'+Math.random().toString(36).slice(2,9)}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1163,7 +1179,7 @@ document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const 
   const t=e.target;if(t.closest&&t.closest('input,textarea,[contenteditable="true"]'))return;e.preventDefault();undoRedo(k==='y'||(k==='z'&&e.shiftKey)?1:-1)});
 
 /* ================= pegar desde Word ================= */
-function pasteParse(txt,ft){return txt.replace(/\r/g,'').split(/^\s*-{3,}\s*$/m).map(block=>{let rows=block.split('\n'),title='',num=null;
+function pasteParse(txt,ft){return txClean(txt).replace(/\r/g,'').split(/^\s*-{3,}\s*$/m).map(block=>{let rows=block.split('\n'),title='',num=null;
     if(ft){const i=rows.findIndex(r=>r.trim());if(i>=0&&!txIsChordLine(rows[i])&&!/^\s*\[.*\]\s*$/.test(rows[i])){let tt=rows[i].trim();const m2=tt.match(/^\(?(\d+)\)?[.\-)\s]+(.+)$/);if(m2){num=+m2[1];tt=m2[2]}title=tt;rows.splice(i,1)}}
     rows=rows.map(r=>{const t=r.trim();if(!t||/^\[.*\]$/.test(t))return r;
       const bx=t.match(/^(intro|introducci[oó]n|intermedio|interludio|final|outro|salida)\s*:\s*(.+)$/i);if(bx&&txIsChordLine(bx[2]))return '['+bx[1].replace(/^introducci[oó]n$/i,'Intro')+': '+bx[2].replace(/\S+/g,w=>txTok(w)?w.split('-').map(p=>p?toLatin(p):p).join('-'):w)+']';
