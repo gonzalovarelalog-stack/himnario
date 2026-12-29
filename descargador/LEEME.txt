@@ -1,0 +1,31 @@
+DESCARGADOR DE LISTAS (Windows 10 y 11, gratis)
+
+PRIMERA VEZ
+1. Abre DescargadorDeListas.exe con doble clic. No hay que instalar nada.
+2. Si Windows muestra "Windows protegió su PC", es porque el programa no
+   tiene firma pagada: "Más información" -> "Ejecutar de todas formas".
+3. La primera descarga tarda un poco más: baja sus componentes
+   (unos 160 MB; ocupan unos 320 MB) desde sus páginas oficiales en GitHub.
+
+DESCARGAR
+1. Copia el enlace de la lista (o de un video) y pulsa "Pegar".
+2. Elige "Video (MP4)" o "Solo música (MP3)" y la calidad.
+3. Pulsa "Descargar". Cada lista queda en su propia carpeta, en orden.
+- Para bajar solo el video del enlace, quita "Descargar la lista completa".
+- La lista debe ser pública o "no listada"; las privadas no se pueden bajar.
+- Si se corta, repite la descarga: no vuelve a bajar lo que ya está.
+
+PASAR A MP3 VIDEOS QUE YA TIENES
+Pulsa "Pasar a MP3 videos que ya tengo…" y elige uno o varios archivos.
+Los originales no se modifican.
+
+SI DEJA DE FUNCIONAR
+YouTube cambia seguido. El programa se actualiza solo una vez al día; si
+algo falla, prueba de nuevo al día siguiente.
+Para quitarlo del todo, borra el .exe y la carpeta
+%LOCALAPPDATA%\DescargadorDeListas
+
+Descarga solo contenido propio, libre o para el que tengas permiso.
+
+Usa yt-dlp, ffmpeg y deno (software libre). Para compilar el código:
+dotnet build -c Release   (dentro de la carpeta "codigo")
